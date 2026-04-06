@@ -270,7 +270,7 @@ namespace BCnEncoder.TextureFormats
 
 			for (var i = 0; i < ArrayElements.Count; i++)
 			{
-				if (ArrayElements[i].Width != header.dwWidth || ArrayElements[i].Height != header.dwHeight || ArrayElements[i].Depth != header.dwDepth)
+				if (ArrayElements[i].Width != header.dwWidth || ArrayElements[i].Height != header.dwHeight || ((header.dwFlags & HeaderFlags.DdsdDepth) != 0 && ArrayElements[i].Depth != header.dwDepth))
 				{
 					throw new InvalidOperationException("Faces with different sizes are not supported.");
 				}
@@ -479,21 +479,24 @@ namespace BCnEncoder.TextureFormats
 						// Set the alpha mode (only supported for DX12 and above)
 						if (DdsFile.PreferredMinApiLevel >= DdsFile.DxApiLevel.Dx12)
 						{
-							if (!format.SupportsAlpha())
+							if (!format.SupportsAlpha() && format != CompressionFormat.Bc1) // To match texconv here.
 							{
-								dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModeOpaque;
+								dxt10Header.miscFlags2 = 0;
 							}
-							switch (alphaChannelHint)
+							else
 							{
-								case AlphaChannelHint.Unknown:
-									dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModeUnknown;
-									break;
-								case AlphaChannelHint.Premultiplied:
-									dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModePremultiplied;
-									break;
-								case AlphaChannelHint.Straight:
-									dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModeStraight;
-									break;
+								switch (alphaChannelHint)
+								{
+									case AlphaChannelHint.Unknown:
+										dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModeUnknown;
+										break;
+									case AlphaChannelHint.Premultiplied:
+										dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModePremultiplied;
+										break;
+									case AlphaChannelHint.Straight:
+										dxt10Header.miscFlags2 = (uint)Dx10HeaderMiscFlags2.Dx10HeaderMiscFlags2AlphaModeStraight;
+										break;
+								}
 							}
 						}
 						break;
@@ -555,14 +558,15 @@ namespace BCnEncoder.TextureFormats
 		public static readonly (DxgiFormat dxgiFormat, D3DFormat d3dFormat, PixelFormatFlags flags, uint bitCount, uint rMask, uint gMask, uint bMask, uint aMask)[] MappingTable = new []
 		{
 			(DxgiFormat.DxgiFormatR8G8B8A8Unorm, D3DFormat.D3DFormatA8B8G8R8, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 32U, 0xffU, 0xff00U, 0xff0000U, 0xff000000U),
-			(DxgiFormat.DxgiFormatR16G16Unorm, D3DFormat.D3DFormatG16R16, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 32U, 0xffffU, 0xffff0000U, 0x0U, 0x0U),
 			(DxgiFormat.DxgiFormatR10G10B10A2Unorm, D3DFormat.D3DFormatA2B10G10R10, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 32U, 0x3ffU, 0xffc00U, 0x3ff00000U, 0xc0000000U),
 			(DxgiFormat.DxgiFormatR16G16Unorm, D3DFormat.D3DFormatG16R16, PixelFormatFlags.DdpfRgb, 32U, 0xffffU, 0xffff0000U, 0x0U, 0x0U),
+			(DxgiFormat.DxgiFormatR16G16Snorm, D3DFormat.D3DFormatUnknown, PixelFormatFlags.DdpfBumpDudv, 32U, 0xffffU, 0xffff0000U, 0x0U, 0x0U),
 			(DxgiFormat.DxgiFormatB5G5R5A1Unorm, D3DFormat.D3DFormatA1R5G5B5, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 16U, 0x7c00U, 0x3e0U, 0x1fU, 0x8000U),
 			(DxgiFormat.DxgiFormatB5G6R5Unorm, D3DFormat.D3DFormatR5G6B5, PixelFormatFlags.DdpfRgb, 16U, 0xf800U, 0x7e0U, 0x1fU, 0x0U),
 			(DxgiFormat.DxgiFormatA8Unorm, D3DFormat.D3DFormatA8, PixelFormatFlags.DdpfAlpha, 8U, 0x0U, 0x0U, 0x0U, 0xffU),
 			(DxgiFormat.DxgiFormatR8Unorm, D3DFormat.D3DFormatL8, PixelFormatFlags.DdpfLuminance, 8U, 0xffU, 0x0U, 0x0U, 0x0U),
 			(DxgiFormat.DxgiFormatR8G8Unorm, D3DFormat.D3DFormatA8L8, PixelFormatFlags.DdpfLuminance | PixelFormatFlags.DdpfAlphaPixels, 16U, 0xffU, 0x0U, 0x0U, 0xff00U),
+			(DxgiFormat.DxgiFormatR8G8Snorm, D3DFormat.D3DFormatUnknown, PixelFormatFlags.DdpfBumpDudv, 16U, 0xffU, 0xff00U, 0x0U, 0x0U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatA8R8G8B8, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 32U, 0xff0000U, 0xff00U, 0xffU, 0xff000000U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatX8R8G8B8, PixelFormatFlags.DdpfRgb, 32U, 0xff0000U, 0xff00U, 0xffU, 0x0U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatX8B8G8R8, PixelFormatFlags.DdpfRgb, 32U, 0xffU, 0xff00U, 0xff0000U, 0x0U),

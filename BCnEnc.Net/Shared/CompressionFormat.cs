@@ -180,23 +180,10 @@ namespace BCnEncoder.Shared
 		R16G16B16,
 
 		/// <summary>
-		/// Raw 32-bit-per-channel Uint triple channel format. 32 bits each for Red, Green, Blue channels.
-		/// Pixel format <see cref="ColorR32G32B32UI"/>.
-		/// </summary>
-		R32G32B32UI,
-
-		/// <summary>
 		/// Raw 16-bit-per-channel Unorm quad channel format. 16 bits each for Red, Green, Blue, Alpha channels.
 		/// Pixel format <see cref="ColorR16G16B16A16"/>.
 		/// </summary>
 		R16G16B16A16,
-
-		/// <summary>
-		/// Raw 32-bit-per-channel Uint quad channel format. 32 bits each for Red, Green, Blue, Alpha channels.
-		/// Pixel format <see cref="ColorR32G32B32A32UI"/>.
-		/// </summary>
-		R32G32B32A32UI,
-
 
 		// ==== PACKED Formats ====
 
@@ -418,7 +405,6 @@ namespace BCnEncoder.Shared
 		RawSnorm,
 		RawFloat,
 		RawUFloat,
-		RawUint,
 		RawSharedExponent,
 		BlockUnorm,
 		BlockUnormSrgb,
@@ -486,7 +472,6 @@ namespace BCnEncoder.Shared
 			{ CompressionFormat.Bgr24x8,         new CompressionFormatInfo(CompressionFormat.Bgr24x8,         CompressionFormatType.RawUnorm,     false, BlockPixelSize.Size1x1x1, typeof(ColorBgra32))},
 			{ CompressionFormat.Bgr24x8_sRGB,    new CompressionFormatInfo(CompressionFormat.Bgr24x8_sRGB,    CompressionFormatType.RawUnormSrgb, false, BlockPixelSize.Size1x1x1, typeof(ColorBgra32))},
 			{ CompressionFormat.R16G16B16,       new CompressionFormatInfo(CompressionFormat.R16G16B16,       CompressionFormatType.RawUnorm,     false, BlockPixelSize.Size1x1x1, typeof(ColorR16G16B16))},
-			{ CompressionFormat.R32G32B32UI,     new CompressionFormatInfo(CompressionFormat.R32G32B32UI,     CompressionFormatType.RawUint,      false, BlockPixelSize.Size1x1x1, typeof(ColorR32G32B32UI))},
 
 			// Quad-channel formats (RGBA)
 			{ CompressionFormat.Rgba32,          new CompressionFormatInfo(CompressionFormat.Rgba32,          CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorRgba32))},
@@ -496,7 +481,6 @@ namespace BCnEncoder.Shared
 			{ CompressionFormat.RgbaFloat,       new CompressionFormatInfo(CompressionFormat.RgbaFloat,       CompressionFormatType.RawFloat,     true,  BlockPixelSize.Size1x1x1, typeof(ColorRgbaFloat))},
 			{ CompressionFormat.RgbaHalf,        new CompressionFormatInfo(CompressionFormat.RgbaHalf,        CompressionFormatType.RawFloat,     true,  BlockPixelSize.Size1x1x1, typeof(ColorRgbaHalf))},
 			{ CompressionFormat.R16G16B16A16,    new CompressionFormatInfo(CompressionFormat.R16G16B16A16,    CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorR16G16B16A16))},
-			{ CompressionFormat.R32G32B32A32UI,  new CompressionFormatInfo(CompressionFormat.R32G32B32A32UI,  CompressionFormatType.RawUint,      true,  BlockPixelSize.Size1x1x1, typeof(ColorR32G32B32A32UI))},
 
 			// Special packed formats
 			{ CompressionFormat.R5G6B5_Packed,          new CompressionFormatInfo(CompressionFormat.R5G6B5_Packed,          CompressionFormatType.RawUnorm,     false, BlockPixelSize.Size1x1x1, typeof(ColorR5G6B5Packed))},
@@ -638,14 +622,6 @@ namespace BCnEncoder.Shared
 				|| info.FormatType == CompressionFormatType.RawUnormSrgb
 				|| info.FormatType == CompressionFormatType.BlockUnorm
 				|| info.FormatType == CompressionFormatType.BlockUnormSrgb;
-		}
-
-		// Whether the format stores raw integer values (not normalized to [0, 1])
-		public static bool IsIntegerFormat(this CompressionFormat format)
-		{
-			CompressionFormatInfo info = format.GetInfo();
-
-			return info.FormatType == CompressionFormatType.RawUint;
 		}
 
 		public static long CalculateMipByteSize(this CompressionFormat format, int width, int height, int depth)

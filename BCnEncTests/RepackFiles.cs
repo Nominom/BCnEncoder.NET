@@ -7,7 +7,7 @@ namespace BCnEncTests;
 
 public class RepackFiles
 {
-	[Theory]
+	[SkippableTheory]
 	[InlineData("testktx/raw-bc1-rgb.ktx", "testktx/raw-bc1-rgb-linear.ktx", GlInternalFormat.GlCompressedRgbS3TcDxt1Ext)]
 	[InlineData("testktx/raw-bc1-rgb.ktx", "testktx/raw-bc1-rgb-srgb.ktx", GlInternalFormat.GlCompressedSrgbS3TcDxt1Ext)]
 	[InlineData("testktx/raw-bc1-rgba.ktx", "testktx/raw-bc1-rgba-linear.ktx", GlInternalFormat.GlCompressedRgbaS3TcDxt1Ext)]
@@ -25,9 +25,6 @@ public class RepackFiles
 	[InlineData("testktx/raw-etc2-rgb-a1.ktx", "testktx/raw-etc2-rgb-a1-srgb.ktx", GlInternalFormat.GlCompressedSrgb8PunchthroughAlpha1Etc2)]
 	[InlineData("testktx/raw-etc2-rgba.ktx", "testktx/raw-etc2-rgba-linear.ktx", GlInternalFormat.GlCompressedRgba8Etc2Eac)]
 	[InlineData("testktx/raw-etc2-rgba.ktx", "testktx/raw-etc2-rgba-srgb.ktx", GlInternalFormat.GlCompressedSrgb8Alpha8Etc2Eac)]
-	[InlineData("testktx/raw-astc-4x4.ktx", "testktx/raw-astc-4x4-linear.ktx", GlInternalFormat.GlCompressedRgbaAstc4X4Khr)]
-	[InlineData("testktx/raw-astc-4x4.ktx", "testktx/raw-astc-4x4-srgb.ktx", GlInternalFormat.GlCompressedSrgb8Alpha8Astc4X4Khr)]
-
 	[InlineData("testktx/raw-astc-4x4.ktx", "testktx/raw-astc-4x4-linear.ktx", GlInternalFormat.GlCompressedRgbaAstc4X4Khr)]
 	[InlineData("testktx/raw-astc-4x4.ktx", "testktx/raw-astc-4x4-srgb.ktx", GlInternalFormat.GlCompressedSrgb8Alpha8Astc4X4Khr)]
 
@@ -71,6 +68,8 @@ public class RepackFiles
 		string iPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", input);
 		string oPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", output);
 
+		Skip.If(File.Exists(oPath), "File already exists: " + oPath);
+
 		KtxFile ktx;
 		using (var ifs = File.OpenRead(iPath))
 		{
@@ -82,53 +81,35 @@ public class RepackFiles
 		ktx.WriteToStream(ofs);
 	}
 
-	[Theory]
-	[InlineData("testdds/raw-bc1-rgb-dx10.dds")]
-	[InlineData("testdds/raw-bc1-rgba-dx10.dds")]
-	[InlineData("testdds/raw-bc2-dx10.dds")]
-	[InlineData("testdds/raw-bc3-dx10.dds")]
-	[InlineData("testdds/raw-bc4-dx10.dds")]
-	[InlineData("testdds/raw-bc4s-dx10.dds")]
-	[InlineData("testdds/raw-bc5-dx10.dds")]
-	[InlineData("testdds/raw-bc5s-dx10.dds")]
-	[InlineData("testdds/raw-r4g4-dx10.dds")]
-	[InlineData("testdds/raw-r5g6b5-dx10.dds")]
-	[InlineData("testdds/raw-r8-dx10.dds")]
-	[InlineData("testdds/raw-r8g8-dx10.dds")]
-	[InlineData("testdds/raw-r8g8b8a8-dx10.dds")]
-	[InlineData("testdds/raw-b8g8r8a8-dx10.dds")]
-	[InlineData("testdds/raw-a1r5g5b5-dx10.dds")]
-	[InlineData("testdds/raw-a2b10g10r10-dx10.dds")]
-	[InlineData("testdds/raw-a4r4g4b4-dx10.dds")]
-	[InlineData("testdds/raw-r16-dx10.dds")]
-	[InlineData("testdds/raw-r16-float-dx10.dds")]
-	[InlineData("testdds/raw-r16g16-dx10.dds")]
-	[InlineData("testdds/raw-r16g16-float-dx10.dds")]
-	[InlineData("testdds/raw-r16g16b16a16-dx10.dds")]
-	[InlineData("testdds/raw-r16g16b16a16-float-dx10.dds")]
-	[InlineData("testdds/raw-r32-float-dx10.dds")]
-	[InlineData("testdds/raw-r32g32-float-dx10.dds")]
-	[InlineData("testdds/raw-r32g32b32a32-float-dx10.dds")]
-
-	public void RepackDdsDx9(string input)
+	[SkippableTheory]
+	// [InlineData("testdds/raw-bc5s-dx10.dds", "testktx/raw-bc5s.ktx")]
+	// [InlineData("testdds/raw-bc4s-dx10.dds", "testktx/raw-bc4s.ktx")]
+	[InlineData("testdds/raw-r16s-dx10.dds", "testktx/raw-r16s.ktx")]
+	[InlineData("testdds/raw-r16g16s-dx10.dds", "testktx/raw-r16g16s.ktx")]
+	[InlineData("testdds/raw-r8s-dx10.dds", "testktx/raw-r8s.ktx")]
+	[InlineData("testdds/raw-r8g8s-dx10.dds", "testktx/raw-r8g8s.ktx")]
+	public void RepackDdsToKtx(string input, string output)
 	{
-		string output = input.Replace("dx10", "dx9");
-		Assert.NotEqual(input, output);
+		string[] iSplit = input.Split('/');
+		string[] oSplit = output.Split('/');
 
 		string iPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", input);
 		string oPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", output);
+
+		string iRefPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", iSplit[0], "reference",  iSplit[1].Replace("dds", "png"));
+		string oRefPath = Path.Combine(TestHelper.GetProjectRoot(), "testImages", oSplit[0], "reference",  oSplit[1].Replace("ktx", "png"));
+
+		Skip.If(File.Exists(oPath) && File.Exists(oRefPath), "Files already exist: " + oPath + " , " +  oRefPath);
 
 		using var ifs = File.OpenRead(iPath);
 		var dds = DdsFile.Load(ifs);
 		var texData = dds.ToTextureData();
 
-		DdsFile.PreferredMinApiLevel = DdsFile.DxApiLevel.Dx9;
-
-		var dx9dds = texData.AsTexture<DdsFile>();
-
-		Assert.False(dx9dds.header.ddsPixelFormat.IsDxt10Format);
+		var ktx = texData.AsTexture<KtxFile>();
 
 		using var ofs = File.OpenWrite(oPath);
-		dx9dds.WriteToStream(ofs);
+		ktx.WriteToStream(ofs);
+
+		File.Copy(iRefPath, oRefPath);
 	}
 }

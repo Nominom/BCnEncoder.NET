@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # GenerateTestEncodes.sh
-# Generates test DDS, KTX, and KTX2 texture files using cuttlefish, then decodes
-# reference PNGs. KTX2 files are converted from KTX using ktx2ktx2. Reference
-# PNGs for KTX/KTX2 are extracted with ktx extract (KTX2 only); DDS reference
-# PNGs are decoded with tacentview.
+# Generates test DDS, KTX, and KTX2 texture files, then decodes reference PNGs.
+# DDS files (both DX9 and DX10 headers) are generated with texconv (via Wine).
+# KTX files are generated with cuttlefish. KTX2 files are converted from KTX
+# using ktx2ktx2. Reference PNGs for KTX/KTX2 are extracted with ktx extract
+# (KTX2 only); DDS reference PNGs are decoded with tacentview.
 # Replaces GenerateTestDds.ps1 and GenerateTestKtx.ps1.
 #
 # Notes:
-#  - Only DX10-header DDS files are generated; cuttlefish does not support DX9/legacy headers.
+#  - texconv is required for DDS encoding; cuttlefish is required for KTX.
+#  - DX9 variants are generated directly by texconv (-dx9 flag); formats with no
+#    DX9 representation (BC6H, BC7) will be skipped for DX9 silently.
 #  - ETC/EAC/ASTC/PVRTC formats are KTX-only (not valid in DDS containers).
 
 set -euo pipefail
@@ -31,11 +34,11 @@ OPTIONS:
                              of the default ktx extract method
 
 TOOLS:
-    cuttlefish    Required for encoding (not needed with --no-encode)
+    texconv       Required for DDS encoding and DDS reference PNG decoding (via Wine)
+    cuttlefish    Required for KTX encoding; not needed with --no-encode
     ktx2ktx2      Required for KTX -> KTX2 conversion
     ktx           Required for KTX2 reference PNG extraction
-    tacentview    Required for DDS reference PNG decoding; also used for KTX
-                  decoding if --tacentview-ktx is set
+    tacentview    Optional; used for KTX reference decoding if --tacentview-ktx is set
 EOF
 }
 
@@ -62,12 +65,19 @@ done
 if [[ "$NO_ENCODE" == "0" ]]; then
     [[ -z "$INPUT" ]] && { echo "Error: -i/--input is required" >&2; usage >&2; exit 1; }
     [[ ! -f "$INPUT" ]] && { echo "Error: Input file not found: $INPUT" >&2; exit 1; }
-    command -v cuttlefish &>/dev/null || { echo "Error: cuttlefish not found in PATH" >&2; exit 1; }
 fi
+
+HAS_TEXCONV=0
+command -v texconv &>/dev/null && HAS_TEXCONV=1 \
+    || echo "Warning: texconv not found — DDS encoding will be skipped"
+
+HAS_CUTTLEFISH=0
+command -v cuttlefish &>/dev/null && HAS_CUTTLEFISH=1 \
+    || echo "Warning: cuttlefish not found — KTX encoding will be skipped"
 
 HAS_TACENTVIEW=0
 command -v tacentview &>/dev/null && HAS_TACENTVIEW=1 \
-    || echo "Warning: tacentview not found — DDS reference PNG decoding will be skipped"
+    || echo "Warning: tacentview not found — KTX reference PNG decoding will be skipped (use --tacentview-ktx)"
 
 HAS_KTX_TOOLS=0
 command -v ktx2ktx2 &>/dev/null && command -v ktx &>/dev/null && HAS_KTX_TOOLS=1 \
@@ -107,12 +117,100 @@ encode() {
     run_cf "$output" "${flags[@]}"
 }
 
+to_wine_path() {
+    # Convert an absolute Linux path to a Wine Z: drive path (backslash separators)
+    printf 'Z:%s' "${1//\//\\}"
+}
+
+TEXCONV_TMP=""
+
+run_texconv() {
+    local output="$1" tc_format="$2" dx_mode="$3"  # dx_mode: -dx10 or -dx9
+    echo "  texconv -f $tc_format $dx_mode ... -> $(basename "$output")"
+    if [[ -f "$output" ]]; then
+        echo "  Skipped (already exists): $output"
+        return
+    fi
+    [[ -z "$TEXCONV_TMP" ]] && TEXCONV_TMP=$(mktemp -d)
+    local win_input win_tmpdir tmp_out
+    win_input=$(to_wine_path "$(realpath "$INPUT")")
+    win_tmpdir=$(to_wine_path "$TEXCONV_TMP")
+    tmp_out="$TEXCONV_TMP/$(basename "${INPUT%.*}").dds"
+    if texconv -f "$tc_format" "$dx_mode" -m 1 -y --ignore-srgb -o "$win_tmpdir" "$win_input" 2>/dev/null; then
+        if [[ -f "$tmp_out" ]]; then
+            mv "$tmp_out" "$output"
+            echo "  Created $output"
+        else
+            echo "  Warning: texconv produced no output for $output" >&2
+        fi
+    else
+        echo "  Warning: texconv failed for $output (format may not support $dx_mode)" >&2
+    fi
+}
+
 # ─── Format tables ─────────────────────────────────────────────────────────────
-# Fields: name | cuttlefish_format | cuttlefish_type
+# DDS_FORMATS fields: name | texconv_format
+# Formats that have no DX9 representation (BC6H, BC7) will fail silently for
+# the -dx9 pass; this is expected and handled by run_texconv.
+DDS_FORMATS=(
+    # BC
+    "bc1-rgb|BC1_UNORM"
+    "bc1-rgba|BC1_UNORM"
+    "bc2|BC2_UNORM"
+    "bc3|BC3_UNORM"
+    "bc4|BC4_UNORM"
+    "bc4s|BC4_SNORM"
+    "bc5|BC5_UNORM"
+    "bc5s|BC5_SNORM"
+    "bc6h|BC6H_UF16"
+    "bc6h-signed|BC6H_SF16"
+    "bc7|BC7_UNORM"
+    # Uncompressed 4-bit
+    "r4g4|R4G4_UNORM"
+    "r4g4b4a4|R4G4B4A4_UNORM"
+    "b4g4r4a4|B4G4R4A4_UNORM"
+    "a4r4g4b4|B4G4R4A4_UNORM"
+    # Uncompressed 5/6-bit
+    "r5g6b5|B5G6R5_UNORM"
+    "b5g6r5|B5G6R5_UNORM"
+    "r5g5b5a1|B5G5R5A1_UNORM"
+    "b5g5r5a1|B5G5R5A1_UNORM"
+    "a1r5g5b5|B5G5R5A1_UNORM"
+    # Uncompressed 8-bit
+    "r8|R8_UNORM"
+    "r8s|R8_SNORM"
+    "r8g8|R8G8_UNORM"
+    "r8g8s|R8G8_SNORM"
+    "r8g8b8a8|R8G8B8A8_UNORM"
+    "b8g8r8a8|B8G8R8A8_UNORM"
+    "a8b8g8r8|R8G8B8A8_UNORM"
+    # Uncompressed 10-bit
+    "a2r10g10b10|R10G10B10A2_UNORM"
+    "a2b10g10r10|R10G10B10A2_UNORM"
+    # Uncompressed 16-bit
+    "r16|R16_UNORM"
+    "r16s|R16_SNORM"
+    "r16-float|R16_FLOAT"
+    "r16g16|R16G16_UNORM"
+    "r16g16s|R16G16_SNORM"
+    "r16g16-float|R16G16_FLOAT"
+    "r16g16b16a16|R16G16B16A16_UNORM"
+    "r16g16b16a16-float|R16G16B16A16_FLOAT"
+    # Uncompressed 32-bit float
+    "r32-float|R32_FLOAT"
+    "r32g32-float|R32G32_FLOAT"
+    "r32g32b32-float|R32G32B32_FLOAT"
+    "r32g32b32a32-float|R32G32B32A32_FLOAT"
+    # Special float formats
+    "b10g11r11-ufloat|R11G11B10_FLOAT"
+    "e5b9g9r9-ufloat|R9G9B9E5_SHAREDEXP"
+)
+
+# COMMON_FORMATS fields: name | cuttlefish_format | cuttlefish_type
 # cuttlefish_type is left empty when the format name implies its own data type
 # (e.g. B10G11R11_UFloat) or when the cuttlefish default (unorm) is desired.
 
-# Formats written to both DDS and KTX
+# Formats written to both KTX and KTX2
 COMMON_FORMATS=(
     # BC1
     "bc1-rgb|BC1_RGB|unorm"
@@ -123,10 +221,8 @@ COMMON_FORMATS=(
     "bc3|BC3|unorm"
     # BC4
     "bc4|BC4|unorm"
-    "bc4s|BC4|snorm"
     # BC5
     "bc5|BC5|unorm"
-    "bc5s|BC5|snorm"
     # BC6H
     "bc6h|BC6H|ufloat"
     "bc6h-signed|BC6H|float"
@@ -145,9 +241,7 @@ COMMON_FORMATS=(
     "a1r5g5b5|A1R5G5B5|unorm"
     # Uncompressed 8-bit
     "r8|R8|unorm"
-    "r8s|R8|snorm"
     "r8g8|R8G8|unorm"
-    "r8g8s|R8G8|snorm"
     "r8g8b8|R8G8B8|unorm"
     "b8g8r8|B8G8R8|unorm"
     "r8g8b8a8|R8G8B8A8|unorm"
@@ -160,10 +254,8 @@ COMMON_FORMATS=(
     "a2b10g10r10|A2B10G10R10|unorm"
     # Uncompressed 16-bit
     "r16|R16|unorm"
-    "r16s|R16|snorm"
     "r16-float|R16|float"
     "r16g16|R16G16|unorm"
-    "r16g16s|R16G16|snorm"
     "r16g16-float|R16G16|float"
     "r16g16b16|R16G16B16|unorm"
     "r16g16b16-float|R16G16B16|float"
@@ -189,9 +281,7 @@ KTX_EXTRA_FORMATS=(
     "etc2-rgb-a1|ETC2_R8G8B8A1|unorm"
     # EAC (single- and dual-channel, signed and unsigned)
     "eac-r11|EAC_R11|unorm"
-    "eac-r11s|EAC_R11|snorm"
     "eac-rg11|EAC_R11G11|unorm"
-    "eac-rg11s|EAC_R11G11|snorm"
     # ASTC
     "astc-4x4|ASTC_4x4|"
     "astc-5x4|ASTC_5x4|"
@@ -240,21 +330,27 @@ run_compressonator() {
 
 if [[ "$NO_ENCODE" == "0" ]]; then
 # ─── Generate DDS ────────────────────────────────────────────────────────────
-echo "Generating DDS files..."
-total=${#COMMON_FORMATS[@]}
-count=0
+if [[ "$HAS_TEXCONV" == "1" ]]; then
+    echo "Generating DDS files..."
+    total=${#DDS_FORMATS[@]}
+    count=0
 
-for entry in "${COMMON_FORMATS[@]}"; do
-    count=$((count + 1))
-    IFS='|' read -r name cf_fmt cf_type <<< "$entry"
-    output="$DDS_DIR/${BASE_NAME}-${name}-dx10.dds"
-    printf '[%d/%d] %s\n' "$count" "$total" "$name"
-    encode "$name" "$output" "$cf_fmt" "$cf_type"
-done
+    for entry in "${DDS_FORMATS[@]}"; do
+        count=$((count + 1))
+        IFS='|' read -r name tc_fmt <<< "$entry"
+        printf '[%d/%d] %s\n' "$count" "$total" "$name"
+        run_texconv "$DDS_DIR/${BASE_NAME}-${name}-dx10.dds" "$tc_fmt" "-dx10"
+        run_texconv "$DDS_DIR/${BASE_NAME}-${name}-dx9.dds"  "$tc_fmt" "-dx9"
+    done
 
-echo "DDS generation complete. Files written to: $DDS_DIR"
+    [[ -n "$TEXCONV_TMP" ]] && rm -rf "$TEXCONV_TMP"
+    echo "DDS generation complete. Files written to: $DDS_DIR"
+else
+    echo "Skipping DDS encoding (texconv not available)."
+fi
 
 # ─── Generate KTX ────────────────────────────────────────────────────────────
+if [[ "$HAS_CUTTLEFISH" == "1" ]]; then
 echo ""
 echo "Generating KTX files..."
 KTX_FORMATS=("${COMMON_FORMATS[@]}" "${KTX_EXTRA_FORMATS[@]}")
@@ -271,9 +367,13 @@ for entry in "${KTX_FORMATS[@]}"; do
 done
 
 echo "KTX generation complete. Files written to: $KTX_DIR"
+else
+    echo ""
+    echo "Skipping KTX encoding (cuttlefish not available)."
+fi
 
 # ─── Generate ATC KTX (via compressonatorcli) ────────────────────────────────
-if [[ "$HAS_COMPRESSONATOR" == "1" ]]; then
+if [[ "$HAS_COMPRESSONATOR" == "1" && "$HAS_CUTTLEFISH" == "1" ]]; then
     echo ""
     echo "Generating ATC KTX files with compressonatorcli..."
     total=${#KTX_ATC_FORMATS[@]}
@@ -327,13 +427,10 @@ else
 fi
 
 # ─── Reference PNG decode ─────────────────────────────────────────────────────
-# DDS:      decoded with tacentview
+# DDS:      decoded with texconv (converts to R8G8B8A8_UNORM; HDR values clamp to [0,1])
 # KTX/KTX2: decoded with ktx extract (KTX2 only); PNGs are then copied from
 #            the KTX2 reference folder into the KTX reference folder since the
 #            pixel data is identical. Falls back to tacentview if --tacentview-ktx.
-#
-# HDR formats (BC6H, float, ufloat) get tone=1.0 for tacentview so the preview
-# is representable as an 8-bit PNG.
 
 decode_dds_references() {
     local dir="$1"
@@ -344,12 +441,13 @@ decode_dds_references() {
     [[ -f "${files[0]}" ]] || { echo "No .dds files found in $dir"; return; }
 
     local total="${#files[@]}" count=0
-    echo "Decoding DDS reference PNGs with tacentview..."
+    echo "Decoding DDS reference PNGs with texconv..."
+
+    local tc_tmp; tc_tmp=$(mktemp -d)
 
     for src in "${files[@]}"; do
         count=$((count + 1))
         local name; name="$(basename "${src%.*}")"
-        local out_png="${src%.*}.png"
         local ref_png="$ref_dir/${name}.png"
 
         printf '[%d/%d] %s\n' "$count" "$total" "$name"
@@ -359,20 +457,24 @@ decode_dds_references() {
             continue
         fi
 
-        local params="corr=none"
+        local win_src win_tmpdir tmp_png
+        win_src=$(to_wine_path "$(realpath "$src")")
+        win_tmpdir=$(to_wine_path "$tc_tmp")
+        tmp_png="$tc_tmp/${name}.png"
 
-        if tacentview -c -w --inDDS "$params" -o png "$src"; then
-            if [[ -f "$out_png" ]]; then
-                mv "$out_png" "$ref_png"
+        if texconv -f R8G8B8A8_UNORM -ft png -y --ignore-srgb -o "$win_tmpdir" "$win_src" 2>/dev/null; then
+            if [[ -f "$tmp_png" ]]; then
+                mv "$tmp_png" "$ref_png"
                 echo "  Created $ref_png"
             else
-                echo "  Warning: expected $out_png not found" >&2
+                echo "  Warning: texconv produced no PNG for $name" >&2
             fi
         else
-            echo "  Warning: tacentview failed for $src" >&2
+            echo "  Warning: texconv failed for $src" >&2
         fi
     done
 
+    rm -rf "$tc_tmp"
     echo "DDS reference PNGs written to: $ref_dir"
 }
 
@@ -495,11 +597,11 @@ decode_ktx_references_tacentview() {
 }
 
 echo ""
-if [[ "$HAS_TACENTVIEW" == "1" ]]; then
+if [[ "$HAS_TEXCONV" == "1" ]]; then
     [[ -d "$DDS_DIR" ]] && decode_dds_references "$DDS_DIR" \
         || echo "Skipping DDS decode: $DDS_DIR does not exist"
 else
-    echo "Skipping DDS reference PNG decode (tacentview not available)."
+    echo "Skipping DDS reference PNG decode (texconv not available)."
 fi
 
 echo ""

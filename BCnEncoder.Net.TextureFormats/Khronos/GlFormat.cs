@@ -7,11 +7,13 @@ namespace BCnEncoder.TextureFormats
 {
 	public enum GlFormat : uint
 	{
-		GlRed = 0x1903,
+		GlR = 0x1903,
+		GlRed = 0x1909,
 		GlBgra = 0x80E1,
 		GlRgb = 0x1907,
 		GlRgba = 0x1908,
 		GlRg = 0x8227,
+		GlRedGreen = 0x190A,
 		GlRedInteger = 0x8D94,
 		GlRgInteger = 0x8228,
 		GlRedSnorm = 0x8F90,
@@ -228,8 +230,8 @@ namespace BCnEncoder.TextureFormats
 
 	public static class GLFormatHelpers
 	{
-		public static (GlFormat, GlInternalFormat, GlType) GetGlFormat(this CompressionFormat format) =>
-			FormatMapping.TryGetValue(format, out var glFormat) ? glFormat : (0, 0, 0);
+		public static (GlFormat, GlInternalFormat, GlFormat, GlType) GetGlFormat(this CompressionFormat format) =>
+			FormatMapping.TryGetValue(format, out var glFormat) ? glFormat : (0, 0, 0, 0);
 
 		public static uint GetTypeSize(this GlType type)
 		{
@@ -245,10 +247,10 @@ namespace BCnEncoder.TextureFormats
 				case GlType.GlShort:
 				case GlType.GlUnsignedShort:
 				case GlType.GlHalfFloat:
-				case GlType.GlUnsignedShort1555Rev:
 				case GlType.GlUnsignedShort4444:
 				case GlType.GlUnsignedShort4444Rev:
 				case GlType.GlUnsignedShort5551:
+				case GlType.GlUnsignedShort1555Rev:
 				case GlType.GlUnsignedShort565:
 				case GlType.GlUnsignedShort565Rev:
 					return 2;
@@ -260,6 +262,8 @@ namespace BCnEncoder.TextureFormats
 				case GlType.GlUnsignedInt2101010Rev:
 				case GlType.GlUnsignedInt8888:
 				case GlType.GlUnsignedInt8888Rev:
+				case GlType.GlUnsignedInt10F11F11FRev:
+				case GlType.GlUnsignedInt5999Rev:
 					return 4;
 
 				default:
@@ -372,87 +376,85 @@ namespace BCnEncoder.TextureFormats
 			}
 		}
 
-		private static Dictionary<CompressionFormat, (GlFormat format, GlInternalFormat internalFormat, GlType type)> FormatMapping { get; } =
+		private static Dictionary<CompressionFormat, (GlFormat format, GlInternalFormat internalFormat, GlFormat baseInternalFormat, GlType type)> FormatMapping { get; } =
 			new() {
 				// Red-only formats
-				{ CompressionFormat.R8, (GlFormat.GlRed, GlInternalFormat.GlR8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.R8S, (GlFormat.GlRed, GlInternalFormat.GlR8Snorm, GlType.GlByte) },
-				{ CompressionFormat.R16, (GlFormat.GlRed, GlInternalFormat.GlR16, GlType.GlUnsignedShort) },
-				{ CompressionFormat.R16S, (GlFormat.GlRed, GlInternalFormat.GlR16Snorm, GlType.GlShort) },
-				{ CompressionFormat.R16F, (GlFormat.GlRed, GlInternalFormat.GlR16F, GlType.GlHalfFloat) },
-				{ CompressionFormat.R32F, (GlFormat.GlRed, GlInternalFormat.GlR32F, GlType.GlFloat) },
+				{ CompressionFormat.R8, (GlFormat.GlR, GlInternalFormat.GlR8, GlFormat.GlRed, GlType.GlUnsignedByte) },
+				{ CompressionFormat.R8S, (GlFormat.GlR, GlInternalFormat.GlR8Snorm, GlFormat.GlRed, GlType.GlByte) },
+				{ CompressionFormat.R16, (GlFormat.GlR, GlInternalFormat.GlR16, GlFormat.GlRed, GlType.GlUnsignedShort) },
+				{ CompressionFormat.R16S, (GlFormat.GlR, GlInternalFormat.GlR16Snorm, GlFormat.GlRed, GlType.GlShort) },
+				{ CompressionFormat.R16F, (GlFormat.GlR, GlInternalFormat.GlR16F, GlFormat.GlRed, GlType.GlHalfFloat) },
+				{ CompressionFormat.R32F, (GlFormat.GlR, GlInternalFormat.GlR32F, GlFormat.GlRed, GlType.GlFloat) },
 
 				// Red-green formats
-				{ CompressionFormat.R8G8, (GlFormat.GlRg, GlInternalFormat.GlRg8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.R8G8S, (GlFormat.GlRg, GlInternalFormat.GlRg8Snorm, GlType.GlByte) },
-				{ CompressionFormat.R16G16, (GlFormat.GlRg, GlInternalFormat.GlRg16, GlType.GlUnsignedShort) },
-				{ CompressionFormat.R16G16S, (GlFormat.GlRg, GlInternalFormat.GlRg16Snorm, GlType.GlShort) },
-				{ CompressionFormat.R16G16F, (GlFormat.GlRg, GlInternalFormat.GlRg16F, GlType.GlHalfFloat) },
-				{ CompressionFormat.R32G32F, (GlFormat.GlRg, GlInternalFormat.GlRg32F, GlType.GlFloat) },
+				{ CompressionFormat.R8G8, (GlFormat.GlRg, GlInternalFormat.GlRg8, GlFormat.GlRedGreen, GlType.GlUnsignedByte) },
+				{ CompressionFormat.R8G8S, (GlFormat.GlRg, GlInternalFormat.GlRg8Snorm, GlFormat.GlRedGreen, GlType.GlByte) },
+				{ CompressionFormat.R16G16, (GlFormat.GlRg, GlInternalFormat.GlRg16, GlFormat.GlRedGreen, GlType.GlUnsignedShort) },
+				{ CompressionFormat.R16G16S, (GlFormat.GlRg, GlInternalFormat.GlRg16Snorm, GlFormat.GlRedGreen, GlType.GlShort) },
+				{ CompressionFormat.R16G16F, (GlFormat.GlRg, GlInternalFormat.GlRg16F, GlFormat.GlRedGreen, GlType.GlHalfFloat) },
+				{ CompressionFormat.R32G32F, (GlFormat.GlRg, GlInternalFormat.GlRg32F, GlFormat.GlRedGreen, GlType.GlFloat) },
 
 				// RGB formats
-				{ CompressionFormat.Rgb24, (GlFormat.GlRgb, GlInternalFormat.GlRgb8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.Rgb24_sRGB, (GlFormat.GlRgb, GlInternalFormat.GlSrgb8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.RgbFloat, (GlFormat.GlRgb, GlInternalFormat.GlRgb32F, GlType.GlFloat) },
-				{ CompressionFormat.RgbHalf, (GlFormat.GlRgb, GlInternalFormat.GlRgb16F, GlType.GlHalfFloat) },
-				{ CompressionFormat.R11G11B10UF_Packed, (GlFormat.GlRgb, GlInternalFormat.GlR11G11B10F, GlType.GlUnsignedInt10F11F11FRev) },
-				{ CompressionFormat.R9G9B9E5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb9E5, GlType.GlUnsignedInt5999Rev) },
-				{ CompressionFormat.R5G6B5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb565, GlType.GlUnsignedShort565Rev) },
-				{ CompressionFormat.R16G16B16, (GlFormat.GlRgb, GlInternalFormat.GlRgb16, GlType.GlUnsignedShort) },
-				{ CompressionFormat.R32G32B32UI, (GlFormat.GlRgbInteger, GlInternalFormat.GlRgb32Ui, GlType.GlUnsignedInt) },
+				{ CompressionFormat.Rgb24, (GlFormat.GlRgb, GlInternalFormat.GlRgb8, GlFormat.GlRgb, GlType.GlUnsignedByte) },
+				{ CompressionFormat.Rgb24_sRGB, (GlFormat.GlRgb, GlInternalFormat.GlSrgb8, GlFormat.GlRgb, GlType.GlUnsignedByte) },
+				{ CompressionFormat.RgbFloat, (GlFormat.GlRgb, GlInternalFormat.GlRgb32F, GlFormat.GlRgb, GlType.GlFloat) },
+				{ CompressionFormat.RgbHalf, (GlFormat.GlRgb, GlInternalFormat.GlRgb16F, GlFormat.GlRgb, GlType.GlHalfFloat) },
+				{ CompressionFormat.R11G11B10UF_Packed, (GlFormat.GlRgb, GlInternalFormat.GlR11G11B10F, GlFormat.GlRgb, GlType.GlUnsignedInt10F11F11FRev) },
+				{ CompressionFormat.R9G9B9E5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb9E5, GlFormat.GlRgb, GlType.GlUnsignedInt5999Rev) },
+				{ CompressionFormat.R5G6B5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb565, GlFormat.GlRgb, GlType.GlUnsignedShort565Rev) },
+				{ CompressionFormat.R16G16B16, (GlFormat.GlRgb, GlInternalFormat.GlRgb16, GlFormat.GlRgb, GlType.GlUnsignedShort) },
 
 				// RGBA formats
-				{ CompressionFormat.R10G10B10A2_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb10A2, GlType.GlUnsignedInt2101010Rev) },
-				{ CompressionFormat.Rgba32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.Rgba32_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlSrgb8Alpha8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.RgbaFloat, (GlFormat.GlRgba, GlInternalFormat.GlRgba32F, GlType.GlFloat) },
-				{ CompressionFormat.RgbaHalf, (GlFormat.GlRgba, GlInternalFormat.GlRgba16F, GlType.GlHalfFloat) },
-				{ CompressionFormat.R16G16B16A16, (GlFormat.GlRgba, GlInternalFormat.GlRgba16, GlType.GlUnsignedShort) },
-				{ CompressionFormat.R32G32B32A32UI, (GlFormat.GlRgbaInteger, GlInternalFormat.GlRgba32Ui, GlType.GlUnsignedInt) },
-				{ CompressionFormat.R5G5B5A1_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb5A1, GlType.GlUnsignedShort1555Rev) },
-				{ CompressionFormat.R4G4B4A4_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgba4, GlType.GlUnsignedShort4444Rev) },
-				{ CompressionFormat.A1B5G5R5_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb5A1, GlType.GlUnsignedShort5551) },
-				{ CompressionFormat.A4B4G4R4_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgba4, GlType.GlUnsignedShort4444) },
+				{ CompressionFormat.R10G10B10A2_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb10A2, GlFormat.GlRgba, GlType.GlUnsignedInt2101010Rev) },
+				{ CompressionFormat.Rgba32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlFormat.GlRgba, GlType.GlUnsignedByte) },
+				{ CompressionFormat.Rgba32_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlSrgb8Alpha8, GlFormat.GlRgba, GlType.GlUnsignedByte) },
+				{ CompressionFormat.RgbaFloat, (GlFormat.GlRgba, GlInternalFormat.GlRgba32F, GlFormat.GlRgba, GlType.GlFloat) },
+				{ CompressionFormat.RgbaHalf, (GlFormat.GlRgba, GlInternalFormat.GlRgba16F, GlFormat.GlRgba, GlType.GlHalfFloat) },
+				{ CompressionFormat.R16G16B16A16, (GlFormat.GlRgba, GlInternalFormat.GlRgba16, GlFormat.GlRgba, GlType.GlUnsignedShort) },
+				{ CompressionFormat.R5G5B5A1_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb5A1, GlFormat.GlRgba, GlType.GlUnsignedShort1555Rev) },
+				{ CompressionFormat.R4G4B4A4_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgba4, GlFormat.GlRgba, GlType.GlUnsignedShort4444Rev) },
+				{ CompressionFormat.A1B5G5R5_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgb5A1, GlFormat.GlRgba, GlType.GlUnsignedShort5551) },
+				{ CompressionFormat.A4B4G4R4_Packed, (GlFormat.GlRgba, GlInternalFormat.GlRgba4, GlFormat.GlRgba, GlType.GlUnsignedShort4444) },
 
 				// BGR formats
-				{ CompressionFormat.Bgr24, (GlFormat.GlBgra, GlInternalFormat.GlRgb8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.B5G6R5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb565, GlType.GlUnsignedShort565) },
+				{ CompressionFormat.Bgr24, (GlFormat.GlBgra, GlInternalFormat.GlRgb8, GlFormat.GlBgra, GlType.GlUnsignedByte) },
+				{ CompressionFormat.B5G6R5_Packed, (GlFormat.GlRgb, GlInternalFormat.GlRgb565, GlFormat.GlRgb, GlType.GlUnsignedShort565) },
 
 				// BGRA formats
-				{ CompressionFormat.Bgra32, (GlFormat.GlBgra, GlInternalFormat.GlRgba8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.Bgra32_sRGB, (GlFormat.GlBgra, GlInternalFormat.GlSrgb8Alpha8, GlType.GlUnsignedByte) },
-				{ CompressionFormat.B10G10R10A2_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb10A2, GlType.GlUnsignedInt2101010Rev) },
-				{ CompressionFormat.B5G5R5A1_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb5A1, GlType.GlUnsignedShort1555Rev) },
-				{ CompressionFormat.B4G4R4A4_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgba4, GlType.GlUnsignedShort4444Rev) },
-				{ CompressionFormat.A1R5G5B5_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb5A1, GlType.GlUnsignedShort5551) },
-				{ CompressionFormat.A4R4G4B4_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgba4, GlType.GlUnsignedShort4444) },
+				{ CompressionFormat.Bgra32, (GlFormat.GlBgra, GlInternalFormat.GlRgba8, GlFormat.GlBgra, GlType.GlUnsignedByte) },
+				{ CompressionFormat.Bgra32_sRGB, (GlFormat.GlBgra, GlInternalFormat.GlSrgb8Alpha8, GlFormat.GlBgra, GlType.GlUnsignedByte) },
+				{ CompressionFormat.B10G10R10A2_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb10A2, GlFormat.GlBgra, GlType.GlUnsignedInt2101010Rev) },
+				{ CompressionFormat.B5G5R5A1_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb5A1, GlFormat.GlBgra, GlType.GlUnsignedShort1555Rev) },
+				{ CompressionFormat.B4G4R4A4_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgba4, GlFormat.GlBgra, GlType.GlUnsignedShort4444Rev) },
+				{ CompressionFormat.A1R5G5B5_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgb5A1, GlFormat.GlBgra, GlType.GlUnsignedShort5551) },
+				{ CompressionFormat.A4R4G4B4_Packed, (GlFormat.GlBgra, GlInternalFormat.GlRgba4, GlFormat.GlBgra, GlType.GlUnsignedShort4444) },
 
 				// Special formats (Rgbe and Xyze don't have direct OpenGL equivalents)
-				{ CompressionFormat.Rgbe32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlType.GlUnsignedByte) }, // Best approximation
-				{ CompressionFormat.Xyze32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlType.GlUnsignedByte) }, // Best approximation
+				{ CompressionFormat.Rgbe32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlFormat.GlRgba, GlType.GlUnsignedByte) }, // Best approximation
+				{ CompressionFormat.Xyze32, (GlFormat.GlRgba, GlInternalFormat.GlRgba8, GlFormat.GlRgba, GlType.GlUnsignedByte) }, // Best approximation
 
 				// BC formats
-				{ CompressionFormat.Bc1, (GlFormat.GlRgb, GlInternalFormat.GlCompressedRgbS3TcDxt1Ext, GlType.None) },
-				{ CompressionFormat.Bc1_sRGB, (GlFormat.GlRgb, GlInternalFormat.GlCompressedSrgbS3TcDxt1Ext, GlType.None) },
-				{ CompressionFormat.Bc1WithAlpha, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaS3TcDxt1Ext, GlType.None) },
-				{ CompressionFormat.Bc1WithAlpha_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt1Ext, GlType.None) },
-				{ CompressionFormat.Bc2, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaS3TcDxt3Ext, GlType.None) },
-				{ CompressionFormat.Bc2_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt3Ext, GlType.None) },
-				{ CompressionFormat.Bc3, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaS3TcDxt5Ext, GlType.None) },
-				{ CompressionFormat.Bc3_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt5Ext, GlType.None) },
-				{ CompressionFormat.Bc4, (GlFormat.GlRed, GlInternalFormat.GlCompressedRedRgtc1Ext, GlType.None) },
-				{ CompressionFormat.Bc4S, (GlFormat.GlRed, GlInternalFormat.GlCompressedSignedRedRgtc1Ext, GlType.None) },
-				{ CompressionFormat.Bc5, (GlFormat.GlRg, GlInternalFormat.GlCompressedRedGreenRgtc2Ext, GlType.None) },
-				{ CompressionFormat.Bc5S, (GlFormat.GlRg, GlInternalFormat.GlCompressedSignedRedGreenRgtc2Ext, GlType.None) },
-				{ CompressionFormat.Bc6U, (GlFormat.GlRgb, GlInternalFormat.GlCompressedRgbBptcUnsignedFloatArb, GlType.None) },
-				{ CompressionFormat.Bc6S, (GlFormat.GlRgb, GlInternalFormat.GlCompressedRgbBptcSignedFloatArb, GlType.None) },
-				{ CompressionFormat.Bc7, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaBptcUnormArb, GlType.None) },
-				{ CompressionFormat.Bc7_sRGB, (GlFormat.GlRgba, GlInternalFormat.GlCompressedSrgbAlphaBptcUnormArb, GlType.None) },
+				{ CompressionFormat.Bc1, (0, GlInternalFormat.GlCompressedRgbS3TcDxt1Ext, GlFormat.GlRgb,  GlType.None) },
+				{ CompressionFormat.Bc1_sRGB, (0, GlInternalFormat.GlCompressedSrgbS3TcDxt1Ext, GlFormat.GlRgb,  GlType.None) },
+				{ CompressionFormat.Bc1WithAlpha, (0, GlInternalFormat.GlCompressedRgbaS3TcDxt1Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc1WithAlpha_sRGB, (0, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt1Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc2, (0, GlInternalFormat.GlCompressedRgbaS3TcDxt3Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc2_sRGB, (0, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt3Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc3, (0, GlInternalFormat.GlCompressedRgbaS3TcDxt5Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc3_sRGB, (0, GlInternalFormat.GlCompressedSrgbAlphaS3TcDxt5Ext, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc4, (0, GlInternalFormat.GlCompressedRedRgtc1Ext, GlFormat.GlR,  GlType.None) },
+				{ CompressionFormat.Bc4S, (0, GlInternalFormat.GlCompressedSignedRedRgtc1Ext, GlFormat.GlR,  GlType.None) },
+				{ CompressionFormat.Bc5, (0, GlInternalFormat.GlCompressedRedGreenRgtc2Ext, GlFormat.GlRg, GlType.None) },
+				{ CompressionFormat.Bc5S, (0, GlInternalFormat.GlCompressedSignedRedGreenRgtc2Ext, GlFormat.GlRg,  GlType.None) },
+				{ CompressionFormat.Bc6U, (0, GlInternalFormat.GlCompressedRgbBptcUnsignedFloatArb, GlFormat.GlRgb,  GlType.None) },
+				{ CompressionFormat.Bc6S, (0, GlInternalFormat.GlCompressedRgbBptcSignedFloatArb, GlFormat.GlRgb,  GlType.None) },
+				{ CompressionFormat.Bc7, (0, GlInternalFormat.GlCompressedRgbaBptcUnormArb, GlFormat.GlRgba,  GlType.None) },
+				{ CompressionFormat.Bc7_sRGB, (0, GlInternalFormat.GlCompressedSrgbAlphaBptcUnormArb, GlFormat.GlRgba,  GlType.None) },
 
 				// ATC formats
-				{ CompressionFormat.Atc, (GlFormat.GlRgb, GlInternalFormat.GlCompressedRgbAtc, GlType.None) },
-				{ CompressionFormat.AtcExplicitAlpha, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaAtcExplicitAlpha, GlType.None) },
-				{ CompressionFormat.AtcInterpolatedAlpha, (GlFormat.GlRgba, GlInternalFormat.GlCompressedRgbaAtcInterpolatedAlpha, GlType.None) }
+				{ CompressionFormat.Atc, (0, GlInternalFormat.GlCompressedRgbAtc, GlFormat.GlRgb, GlType.None) },
+				{ CompressionFormat.AtcExplicitAlpha, (0, GlInternalFormat.GlCompressedRgbaAtcExplicitAlpha, GlFormat.GlRgba, GlType.None) },
+				{ CompressionFormat.AtcInterpolatedAlpha, (0, GlInternalFormat.GlCompressedRgbaAtcInterpolatedAlpha, GlFormat.GlRgba, GlType.None) }
 			};
 
 		private static Dictionary<(GlInternalFormat internalFormat, GlFormat format, GlType glType), CompressionFormat> FormatMappingReverse { get; } =
@@ -494,7 +496,6 @@ namespace BCnEncoder.TextureFormats
 				{ (GlInternalFormat.GlRgb9E5, GlFormat.GlRgb, GlType.GlUnsignedInt5999Rev), CompressionFormat.R9G9B9E5_Packed }, // Note: OpenGL follows DirectX naming here
 				{ (GlInternalFormat.GlRgb565, GlFormat.GlRgb, GlType.GlUnsignedShort565Rev), CompressionFormat.R5G6B5_Packed },
 				{ (GlInternalFormat.GlRgb16, GlFormat.GlRgb, GlType.GlUnsignedShort), CompressionFormat.R16G16B16 },
-				{ (GlInternalFormat.GlRgb32Ui, GlFormat.GlRgbInteger, GlType.GlUnsignedInt), CompressionFormat.R32G32B32UI },
 
 				// RGBA formats
 				{ (GlInternalFormat.GlRgb10A2, GlFormat.GlRgba, GlType.GlUnsignedInt2101010Rev), CompressionFormat.R10G10B10A2_Packed }, // Note: OpenGL follows DirectX naming here
@@ -508,7 +509,6 @@ namespace BCnEncoder.TextureFormats
 				{ (GlInternalFormat.GlRgba32F, GlFormat.GlRgba, GlType.GlFloat), CompressionFormat.RgbaFloat },
 				{ (GlInternalFormat.GlRgba16F, GlFormat.GlRgba, GlType.GlHalfFloat), CompressionFormat.RgbaHalf },
 				{ (GlInternalFormat.GlRgba16, GlFormat.GlRgba, GlType.GlUnsignedShort), CompressionFormat.R16G16B16A16 },
-				{ (GlInternalFormat.GlRgba32Ui, GlFormat.GlRgbaInteger, GlType.GlUnsignedInt), CompressionFormat.R32G32B32A32UI },
 				{ (GlInternalFormat.GlRgb5A1, GlFormat.GlRgba, GlType.GlUnsignedShort5551), CompressionFormat.A1B5G5R5_Packed },
 				{ (GlInternalFormat.GlRgb5A1, GlFormat.GlRgba, GlType.GlUnsignedShort1555Rev), CompressionFormat.R5G5B5A1_Packed },
 				{ (GlInternalFormat.GlRgba4, GlFormat.GlRgba, GlType.GlUnsignedShort4444), CompressionFormat.A4B4G4R4_Packed },

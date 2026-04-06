@@ -41,7 +41,8 @@ public class DecodingTests
 		var decoder = new BcDecoder(defaultOptions);
 
 		// Load the DDS file
-		var file = DdsFile.Load(File.OpenRead(Path.Combine(path, testImage)));
+		using var fs = File.OpenRead(Path.Combine(path, testImage));
+		var file = DdsFile.Load(fs);
 
 		var reference = TestHelper.GetReferenceImage(Path.Combine(path, referenceImage));
 
@@ -58,7 +59,8 @@ public class DecodingTests
 		var decoder = new BcDecoder(defaultOptions);
 
 		// Load the KTX file
-		var file = KtxFile.Load(File.OpenRead(Path.Combine(path, testImage)));
+		using var fs = File.OpenRead(Path.Combine(path, testImage));
+		var file = KtxFile.Load(fs);
 
 		var reference = TestHelper.GetReferenceImage(Path.Combine(path, referenceImage));
 

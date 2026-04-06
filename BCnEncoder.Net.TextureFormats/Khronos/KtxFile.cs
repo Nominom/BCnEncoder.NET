@@ -37,7 +37,7 @@ namespace BCnEncoder.TextureFormats
 		/// <inheritdoc />
 		public bool IsSupportedFormat(CompressionFormat format)
 		{
-			var (_, internalFormat, _) = format.GetGlFormat();
+			var (_, internalFormat, _, _) = format.GetGlFormat();
 			return internalFormat != 0;
 		}
 
@@ -49,11 +49,11 @@ namespace BCnEncoder.TextureFormats
 				throw new ArgumentException($"Unsupported format {textureData.Format} in textureData.", nameof(textureData));
 			}
 
-			var (glFormat, internalFormat, glType) = textureData.Format.GetGlFormat();
+			var (glFormat, internalFormat, glBaseFormat, glType) = textureData.Format.GetGlFormat();
 
 			if (textureData.Format.IsBlockCompressedFormat())
 			{
-				header = KtxHeader.InitializeCompressed(textureData.Width, textureData.Height, internalFormat, glFormat);
+				header = KtxHeader.InitializeCompressed(textureData.Width, textureData.Height, internalFormat, glBaseFormat);
 			}
 			else
 			{
@@ -64,7 +64,7 @@ namespace BCnEncoder.TextureFormats
 					glFormat,
 					glType.GetTypeSize(),
 					internalFormat,
-					glFormat);
+					glBaseFormat);
 			}
 
 			header.NumberOfMipmapLevels = (uint)textureData.NumMips;

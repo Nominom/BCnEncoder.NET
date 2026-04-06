@@ -135,6 +135,11 @@ namespace BCnEncoder.TextureFormats
 		/// Used in some older DDS files for single channel color uncompressed data (dwRGBBitCount contains the luminance channel bit count; dwRBitMask contains the channel mask). Can be combined with DDPF_ALPHAPIXELS for a two channel DDS file.
 		/// </summary>
 		DdpfLuminance = 0x20000,
+		/// <summary>
+		/// Used in dx9 to indicate that the data should be interpreted as signed values.
+		/// </summary>
+		DdpfBumpDudv = 0x80000,
+
 		DdpfRgba = DdpfRgb | DdpfAlphaPixels
 	}
 
@@ -575,7 +580,6 @@ namespace BCnEncoder.TextureFormats
 				{ CompressionFormat.RgbFloat, DxgiFormat.DxgiFormatR32G32B32Float },
 				{ CompressionFormat.R11G11B10UF_Packed, DxgiFormat.DxgiFormatR11G11B10Float },
 				{ CompressionFormat.R9G9B9E5_Packed, DxgiFormat.DxgiFormatR9G9B9E5Sharedexp },
-				{ CompressionFormat.R32G32B32UI, DxgiFormat.DxgiFormatR32G32B32Uint },
 
 				// BGR formats
 				{ CompressionFormat.B5G6R5_Packed, DxgiFormat.DxgiFormatB5G6R5Unorm },
@@ -589,7 +593,6 @@ namespace BCnEncoder.TextureFormats
 				{ CompressionFormat.RgbaFloat, DxgiFormat.DxgiFormatR32G32B32A32Float },
 				{ CompressionFormat.RgbaHalf, DxgiFormat.DxgiFormatR16G16B16A16Float },
 				{ CompressionFormat.R16G16B16A16, DxgiFormat.DxgiFormatR16G16B16A16Unorm },
-				{ CompressionFormat.R32G32B32A32UI, DxgiFormat.DxgiFormatR32G32B32A32Uint },
 
 				// BGRA formats
 				{ CompressionFormat.B5G5R5A1_Packed, DxgiFormat.DxgiFormatB5G5R5A1Unorm },
