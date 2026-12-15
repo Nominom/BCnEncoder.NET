@@ -38,7 +38,7 @@ This library has extension packages available for the following image libraries:
 
 [ImageSharp](https://www.nuget.org/packages/BCnEncoder.Net.ImageSharp/)
 
-The extension packages provide extension methods for ease of use with the image library.
+**I will not be updating the ImageSharp package for now due to licensing.**
 
 # Upgrading to 2.0
 
@@ -128,7 +128,12 @@ image.Write(outFs);
 - [ ] ETC / ETC2 Encoding?
 
 # Contributing
-All contributions are welcome. I'll try to respond to bug reports and feature requests as fast as possible, but you can also fix things yourself and submit a pull request. Please note, that by submitting a pull request you accept that your code will be dual licensed under MIT and public domain Unlicense.
+All contributions are welcome, but I haven't had that much time to review or develop things in this project lately. I will not look at anything that smells like AI slop. Please note, that by submitting a pull request you accept that your code will be dual licensed under MIT and public domain Unlicense.
+
+# AI Usage Disclosure
+This project was mostly made during the time when AI assisted code still meant using smart autocomplete to complete lines or small blocks of code I wrote by hand. This means all functional code and API design is approved and mostly written by a human being. Agent-based coding assistants have later touched the project, but only for refactoring and test-coverage purposes. 
+
+I plan to keep writing the functional parts myself, as I enjoy the process, but agents will probably be involved in the process in the future as well in refactoring, reviewing and testing the code.
 
 # License
 This library is dual-licensed under the [Unlicense](https://unlicense.org/) and [MIT](https://opensource.org/licenses/MIT) licenses.
