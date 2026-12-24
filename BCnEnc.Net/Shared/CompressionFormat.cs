@@ -272,11 +272,11 @@ namespace BCnEncoder.Shared
 		R4G4B4A4_Packed,
 
 		/// <summary>
-		/// 8-bit packed format with 4-bit Red and 4-bit Green components.
-		/// Bits ordered from MSB to LSB as: G[7:4] R[3:0].
-		/// Equivalent to VK_FORMAT_R4G4_UNORM_PACK8. Vulkan-only format.
+		/// 8-bit packed format with 4-bit Green and 4-bit Red components.
+		/// Bits ordered from MSB to LSB as: R[7:4] G[3:0].
+		/// Equivalent to VK_FORMAT_R4G4_UNORM_PACK8.
 		/// </summary>
-		R4G4_Packed,
+		G4R4_Packed,
 
 		/// <summary>
 		/// 32-bit packed shared-exponent format with 9-bit Red, 9-bit Green, 9-bit Blue, and 5-bit Exponent components.
@@ -490,7 +490,7 @@ namespace BCnEncoder.Shared
 			{ CompressionFormat.A1B5G5R5_Packed,        new CompressionFormatInfo(CompressionFormat.A1B5G5R5_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorA1B5G5R5Packed))},
 			{ CompressionFormat.A1R5G5B5_Packed,        new CompressionFormatInfo(CompressionFormat.A1R5G5B5_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorA1R5G5B5Packed))},
 			{ CompressionFormat.R4G4B4A4_Packed,        new CompressionFormatInfo(CompressionFormat.R4G4B4A4_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorR4G4B4A4Packed))},
-			{ CompressionFormat.R4G4_Packed,            new CompressionFormatInfo(CompressionFormat.R4G4_Packed,            CompressionFormatType.RawUnorm,     false, BlockPixelSize.Size1x1x1, typeof(ColorR4G4Packed))},
+			{ CompressionFormat.G4R4_Packed,            new CompressionFormatInfo(CompressionFormat.G4R4_Packed,            CompressionFormatType.RawUnorm,     false, BlockPixelSize.Size1x1x1, typeof(ColorG4R4Packed))},
 			{ CompressionFormat.B4G4R4A4_Packed,        new CompressionFormatInfo(CompressionFormat.B4G4R4A4_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorB4G4R4A4Packed))},
 			{ CompressionFormat.A4B4G4R4_Packed,        new CompressionFormatInfo(CompressionFormat.A4B4G4R4_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorA4B4G4R4Packed))},
 			{ CompressionFormat.A4R4G4B4_Packed,        new CompressionFormatInfo(CompressionFormat.A4R4G4B4_Packed,        CompressionFormatType.RawUnorm,     true,  BlockPixelSize.Size1x1x1, typeof(ColorA4R4G4B4Packed))},

@@ -111,7 +111,7 @@ namespace BCnEncTests.Colors
             yield return CreateFloatInfo<ColorR32F, float>(1, float.MaxValue, float.MinValue);
 
             // Dual-channel types
-            yield return CreateUnormInfo<ColorR4G4Packed, byte>([4, 4]);
+            yield return CreateUnormInfo<ColorG4R4Packed, byte>([4, 4]);
             yield return CreateUnormInfo<ColorR8G8, byte>([8, 8]);
             yield return CreateSnormInfo<ColorR8G8S, sbyte>([8, 8]);
             yield return CreateUnormInfo<ColorR16G16, ushort>([16, 16]);

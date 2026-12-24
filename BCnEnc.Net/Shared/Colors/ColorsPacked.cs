@@ -1967,10 +1967,10 @@ public struct ColorB10G10R10A2Packed : IColorRgba<ColorB10G10R10A2Packed, uint>,
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public struct ColorR4G4Packed : IColorRedGreen<ColorR4G4Packed, byte>, IColorPacked<byte>
+public struct ColorG4R4Packed : IColorRedGreen<ColorG4R4Packed, byte>, IColorPacked<byte>
 {
 	/// <inheritdoc />
-	public static PackedRgbaMask ChannelMask { get; } = "R4G4";
+	public static PackedRgbaMask ChannelMask { get; } = "G4R4";
 
 	byte IColorPacked<byte>.Data
 	{
@@ -1978,20 +1978,20 @@ public struct ColorR4G4Packed : IColorRedGreen<ColorR4G4Packed, byte>, IColorPac
 		set => data = value;
 	}
 
-	public bool Equals(ColorR4G4Packed other) => data == other.data;
+	public bool Equals(ColorG4R4Packed other) => data == other.data;
 
-	public override bool Equals(object obj) => obj is ColorR4G4Packed other && Equals(other);
+	public override bool Equals(object obj) => obj is ColorG4R4Packed other && Equals(other);
 
 	public override int GetHashCode() => data.GetHashCode();
 
-	public static bool operator ==(ColorR4G4Packed left, ColorR4G4Packed right) => left.Equals(right);
+	public static bool operator ==(ColorG4R4Packed left, ColorG4R4Packed right) => left.Equals(right);
 
-	public static bool operator !=(ColorR4G4Packed left, ColorR4G4Packed right) => !left.Equals(right);
+	public static bool operator !=(ColorG4R4Packed left, ColorG4R4Packed right) => !left.Equals(right);
 
-	private const byte RedMask = 0x0F;
-	private const int RedShift = 0;
-	private const byte GreenMask = 0xF0;
-	private const int GreenShift = 4;
+	private const byte GreenMask = 0x0F;
+	private const int GreenShift = 0;
+	private const byte RedMask = 0xF0;
+	private const int RedShift = 4;
 
 	private const byte RedMaxValue = 15;
 	private const byte GreenMaxValue = 15;
@@ -2036,7 +2036,7 @@ public struct ColorR4G4Packed : IColorRedGreen<ColorR4G4Packed, byte>, IColorPac
 		}
 	}
 
-	public ColorR4G4Packed(float r, float g)
+	public ColorG4R4Packed(float r, float g)
 	{
 		data = 0;
 		R = r;

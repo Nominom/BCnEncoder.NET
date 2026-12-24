@@ -252,7 +252,7 @@ namespace BCnEncoder.TextureFormats
 					// From https://registry.khronos.org/KTX/specs/1.0/ktxspec.v1.html
 					//
 					// For most textures imageSize is the number of bytes of pixel data in the current LOD level.
-					// This includes all array layers, all z slices, all faces, all rows and all pixelsin each row for the mipmap level.
+					// This includes all array layers, all z slices, all faces, all rows and all pixels in each row for the mipmap level.
 					// It does not include any bytes in mipPadding.
 					//
 					// The exception is non-array cubemap textures
@@ -260,7 +260,7 @@ namespace BCnEncoder.TextureFormats
 					// For these textures imageSize is the number of bytes in each face of the texture for the current LOD level,
 					// not including bytes in cubePadding or mipPadding.
 
-					if (isNonArrayCubemap)
+					if (!isNonArrayCubemap)
 					{
 						imageSize *= numArrayElements * header.NumberOfFaces;
 					}

@@ -577,7 +577,6 @@ namespace BCnEncoder.TextureFormats
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatX4R4G4B4, PixelFormatFlags.DdpfRgb, 16U, 0xf00U, 0xf0U, 0xfU, 0x0U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatA8R3G3B2, PixelFormatFlags.DdpfRgb | PixelFormatFlags.DdpfAlphaPixels, 16U, 0xe0U, 0x1cU, 0x3U, 0xff00U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatL16, PixelFormatFlags.DdpfLuminance, 16U, 0xffffU, 0x0U, 0x0U, 0x0U),
-			(DxgiFormat.DxgiFormatIa44, D3DFormat.D3DFormatUnknown, PixelFormatFlags.DdpfLuminance | PixelFormatFlags.DdpfAlphaPixels, 8U, 0x0fU, 0x0U, 0x0U, 0xf0U),
 			(DxgiFormat.DxgiFormatUnknown, D3DFormat.D3DFormatA4L4, PixelFormatFlags.DdpfLuminance | PixelFormatFlags.DdpfAlphaPixels, 8U, 0xfU, 0x0U, 0x0U, 0xf0U)
 		};
 
@@ -770,7 +769,7 @@ namespace BCnEncoder.TextureFormats
 			// Next, check the normal FourCC table
 			foreach (var mapping in FourCcTable)
 			{
-				if (mapping.dxgiFormat == dxgiFormat)
+				if (mapping.dxgiFormat != DxgiFormat.DxgiFormatUnknown && mapping.dxgiFormat == dxgiFormat)
 				{
 					pixelFormat.dwFlags = PixelFormatFlags.DdpfFourcc;
 					pixelFormat.dwFourCc = mapping.fourCc;

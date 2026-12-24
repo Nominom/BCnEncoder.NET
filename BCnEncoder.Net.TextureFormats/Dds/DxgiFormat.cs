@@ -568,7 +568,6 @@ namespace BCnEncoder.TextureFormats
 				{ CompressionFormat.R32F, DxgiFormat.DxgiFormatR32Float },
 
 				// Red-green formats
-				{ CompressionFormat.R4G4_Packed, DxgiFormat.DxgiFormatIa44 },
 				{ CompressionFormat.R8G8, DxgiFormat.DxgiFormatR8G8Unorm },
 				{ CompressionFormat.R8G8S, DxgiFormat.DxgiFormatR8G8Snorm },
 				{ CompressionFormat.R16G16, DxgiFormat.DxgiFormatR16G16Unorm },
