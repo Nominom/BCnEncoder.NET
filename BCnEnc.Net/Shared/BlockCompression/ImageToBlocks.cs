@@ -34,6 +34,106 @@ namespace BCnEncoder.Shared
 		Size6x6x5,
 		Size6x6x6
 	}
+
+	public static class BlockPixelSizeExtensions
+	{
+		/// <summary>
+		/// Get the x-size (width) of the block.
+		/// </summary>
+		public static int X(this BlockPixelSize pixelSize) => pixelSize switch
+		{
+			BlockPixelSize.Size1x1x1  => 1,
+			BlockPixelSize.Size4x4x1  => 4,
+			BlockPixelSize.Size5x4x1  => 5,
+			BlockPixelSize.Size5x5x1  => 5,
+			BlockPixelSize.Size6x5x1  => 6,
+			BlockPixelSize.Size6x6x1  => 6,
+			BlockPixelSize.Size8x5x1  => 8,
+			BlockPixelSize.Size8x6x1  => 8,
+			BlockPixelSize.Size8x8x1  => 8,
+			BlockPixelSize.Size10x5x1 => 10,
+			BlockPixelSize.Size10x6x1 => 10,
+			BlockPixelSize.Size10x8x1 => 10,
+			BlockPixelSize.Size10x10x1 => 10,
+			BlockPixelSize.Size12x10x1 => 12,
+			BlockPixelSize.Size12x12x1 => 12,
+			BlockPixelSize.Size3x3x3  => 3,
+			BlockPixelSize.Size4x3x3  => 4,
+			BlockPixelSize.Size4x4x4  => 4,
+			BlockPixelSize.Size5x4x4  => 5,
+			BlockPixelSize.Size5x5x4  => 5,
+			BlockPixelSize.Size5x5x5  => 5,
+			BlockPixelSize.Size6x5x5  => 6,
+			BlockPixelSize.Size6x6x5  => 6,
+			BlockPixelSize.Size6x6x6  => 6,
+			_ => throw new ArgumentOutOfRangeException(nameof(pixelSize), pixelSize, null)
+		};
+
+		/// <summary>
+		/// Get the y-size (height) of the block.
+		/// </summary>
+		public static int Y(this BlockPixelSize pixelSize) => pixelSize switch
+		{
+			BlockPixelSize.Size1x1x1   => 1,
+			BlockPixelSize.Size4x4x1   => 4,
+			BlockPixelSize.Size5x4x1   => 4,
+			BlockPixelSize.Size5x5x1   => 5,
+			BlockPixelSize.Size6x5x1   => 5,
+			BlockPixelSize.Size6x6x1   => 6,
+			BlockPixelSize.Size8x5x1   => 5,
+			BlockPixelSize.Size8x6x1   => 6,
+			BlockPixelSize.Size8x8x1   => 8,
+			BlockPixelSize.Size10x5x1  => 5,
+			BlockPixelSize.Size10x6x1  => 6,
+			BlockPixelSize.Size10x8x1  => 8,
+			BlockPixelSize.Size10x10x1 => 10,
+			BlockPixelSize.Size12x10x1 => 10,
+			BlockPixelSize.Size12x12x1 => 12,
+			BlockPixelSize.Size3x3x3   => 3,
+			BlockPixelSize.Size4x3x3   => 3,
+			BlockPixelSize.Size4x4x4   => 4,
+			BlockPixelSize.Size5x4x4   => 4,
+			BlockPixelSize.Size5x5x4   => 5,
+			BlockPixelSize.Size5x5x5   => 5,
+			BlockPixelSize.Size6x5x5   => 5,
+			BlockPixelSize.Size6x6x5   => 6,
+			BlockPixelSize.Size6x6x6   => 6,
+			_ => throw new ArgumentOutOfRangeException(nameof(pixelSize), pixelSize, null)
+		};
+
+		/// <summary>
+		/// Get the z-size (depth) of the block.
+		/// </summary>
+		public static int Z(this BlockPixelSize pixelSize) => pixelSize switch
+		{
+			BlockPixelSize.Size1x1x1   => 1,
+			BlockPixelSize.Size4x4x1   => 1,
+			BlockPixelSize.Size5x4x1   => 1,
+			BlockPixelSize.Size5x5x1   => 1,
+			BlockPixelSize.Size6x5x1   => 1,
+			BlockPixelSize.Size6x6x1   => 1,
+			BlockPixelSize.Size8x5x1   => 1,
+			BlockPixelSize.Size8x6x1   => 1,
+			BlockPixelSize.Size8x8x1   => 1,
+			BlockPixelSize.Size10x5x1  => 1,
+			BlockPixelSize.Size10x6x1  => 1,
+			BlockPixelSize.Size10x8x1  => 1,
+			BlockPixelSize.Size10x10x1 => 1,
+			BlockPixelSize.Size12x10x1 => 1,
+			BlockPixelSize.Size12x12x1 => 1,
+			BlockPixelSize.Size3x3x3   => 3,
+			BlockPixelSize.Size4x3x3   => 3,
+			BlockPixelSize.Size4x4x4   => 4,
+			BlockPixelSize.Size5x4x4   => 4,
+			BlockPixelSize.Size5x5x4   => 4,
+			BlockPixelSize.Size5x5x5   => 5,
+			BlockPixelSize.Size6x5x5   => 5,
+			BlockPixelSize.Size6x6x5   => 5,
+			BlockPixelSize.Size6x6x6   => 6,
+			_ => throw new ArgumentOutOfRangeException(nameof(pixelSize), pixelSize, null)
+		};
+	}
+
 	internal static class ImageToBlocks
 	{
 		internal static void ColorsFromRawBlocks(RawBlock4X4RgbaFloat[] blocks, Span<ColorRgbaFloat> output, int pixelWidth, int pixelHeight)
@@ -143,7 +243,13 @@ namespace BCnEncoder.Shared
 			}
 			else
 			{
-				throw new NotImplementedException();
+				var blockSizeX = blockSize.X();
+				var blockSizeY = blockSize.Y();
+				var blockSizeZ = blockSize.Z();
+
+				blocksWidth = (pixelWidth + blockSizeX - 1) / blockSizeX;
+				blocksHeight = (pixelHeight + blockSizeY - 1)  / blockSizeY;
+				blocksDepth = (pixelDepth + blockSizeZ - 1) / blockSizeZ;
 			}
 		}
 	}

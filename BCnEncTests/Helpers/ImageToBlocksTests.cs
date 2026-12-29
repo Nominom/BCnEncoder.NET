@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BCnEncoder.Shared;
 using BCnEncoder.Shared.Colors;
 using Xunit;
@@ -55,6 +56,30 @@ namespace BCnEncTests.Helpers
 					}
 				}
 			}
+		}
+
+		[Theory]
+		[MemberData(nameof(AllBlockPixelSizes))]
+		public void BlockPixelSizeExtensionsMatchEnumName(BlockPixelSize size)
+		{
+			// Parse expected dimensions from the enum name, e.g. "Size4x4x1" → x=4, y=4, z=1
+			var name = size.ToString(); // e.g. "Size4x4x1"
+			var parts = name.Substring("Size".Length).Split('x');
+			var expectedX = int.Parse(parts[0]);
+			var expectedY = int.Parse(parts[1]);
+			var expectedZ = int.Parse(parts[2]);
+
+			Assert.Equal(expectedX, size.X());
+			Assert.Equal(expectedY, size.Y());
+			Assert.Equal(expectedZ, size.Z());
+		}
+
+		public static TheoryData<BlockPixelSize> AllBlockPixelSizes()
+		{
+			var data = new TheoryData<BlockPixelSize>();
+			foreach (var value in Enum.GetValues<BlockPixelSize>())
+				data.Add(value);
+			return data;
 		}
 
 		[Fact]
